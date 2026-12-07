@@ -85,7 +85,7 @@ def update_client_heartbeat(client_id):
             return True
     return False
 
-def register_server(server_id):
+def register_server(server_id, server_name):
     with file_lock():
         state = read_state_unlocked()
         state["servers"][server_id] = {
@@ -123,6 +123,7 @@ def register_client(client_id, server_id):
     now = time.time()
     with file_lock():
         state = read_state_unlocked()
+        server = state["servers"].get(server_id)
         if not server or server.get("status") != "running" or now - server.get("heartbeat", 0) > HEARTBEAT_TTL:
             return False
         state["clients"][client_id] = {
