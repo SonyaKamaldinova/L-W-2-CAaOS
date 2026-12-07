@@ -28,14 +28,14 @@ def process_connection_requests(server_id):
         if changed:
             write_state_unlocked(state)
             
-def process_requests():
+def process_requests(server_id):
     with file_lock():
         state = read_state_unlocked()
         changed = False
         
         for req_id, req in state["requests"].items():
             
-            if req.get("server_id") != server_id or req.get("status") != "queued"):
+            if req.get("server_id") != server_id or req.get("status") != "queued":
                 continue
                 
             client_id = req.get("client_id")
@@ -55,10 +55,9 @@ def process_requests():
                 req["error"] = ("The message must contain only English letters.")
                 
             elif message.lower() == "ping":
-                req["status"] = "ok",
+                req["status"] = "ok"
                 req["response"] = "pong"
                 print(f"Received ping from client {client_id}")
-                }
                 
             else:
                 req["status"] = "error"
