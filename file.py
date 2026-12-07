@@ -47,7 +47,12 @@ def file_lock():
 
 
 def empty_state():
-    return {"servers": {}, "clients": {}, "requests": {}}
+    return {
+        "servers": {},
+        "clients": {},
+        "requests": {},
+        "responses": {}
+    }
 
 
 def read_state_unlocked():
