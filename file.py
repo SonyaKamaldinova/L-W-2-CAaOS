@@ -131,8 +131,8 @@ def register_client(client_id):
             "registered": time.time(),
         }
         write_state_unlocked(state)
-
-        def send_ping(client_id, server_id):
+        
+def send_ping(client_id, server_id):
 
     request_id = uuid.uuid4().hex
     with file_lock():
