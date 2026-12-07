@@ -90,7 +90,7 @@ def wait_for_pong(request_id, timeout):
             if not request:
                 return None, "Request not found."
 
-            if request.get("status") == "done":
+            if request.get("status") == "ok":
                 return request.get("response"), None
 
             if request.get("status") == "error":
