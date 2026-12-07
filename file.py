@@ -7,8 +7,6 @@ from pathlib import Path
 DATA_FILE = Path(__file__).resolve().with_name("ipc_data.json")
 LOCK_FILE = Path(__file__).resolve().with_name("ipc_data.lock")
 HEARTBEAT_TTL = 6.0
-PONG_POLL_INTERVAL = 0.05  
-REQUEST_TTL = 60.0
 
 @contextmanager
 def file_lock():
