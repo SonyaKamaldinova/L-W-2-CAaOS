@@ -17,16 +17,13 @@ def process_requests():
         state = read_state_unlocked()
         requests = state.get("requests", {})
         
-        # Ищем запросы, адресованные нашему серверу
         for req_id, req in list(requests.items()):
             if req.get("server_id") == SERVER_ID and req.get("type") == "ping":
-                # Формируем ответ
                 state["responses"][req_id] = {
                     "status": "ok",
                     "message": "pong",
                     "timestamp": time.time()
                 }
-                # Удаляем обработанный запрос
                 del state["requests"][req_id]
         
         write_state_unlocked(state)
@@ -47,7 +44,6 @@ def run_server():
 
     while not stop_flag["stop"]:
         try:
-            # Обновляем heartbeat, чтобы клиенты знали, что мы живы
             if time.time() - last_heartbeat >= HEARTBEAT_INTERVAL:
                 update_server_heartbeat(SERVER_ID)
                 last_heartbeat = time.time()
@@ -59,7 +55,6 @@ def run_server():
             
         time.sleep(POLL_INTERVAL)
 
-    # При выходе помечаем сервер как остановленный
     with file_lock():
         state = read_state_unlocked()
         if SERVER_ID in state["servers"]:
