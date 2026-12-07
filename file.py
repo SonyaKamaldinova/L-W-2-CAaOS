@@ -1,6 +1,5 @@
 import json
 import os
-import uuid   
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -51,7 +50,6 @@ def empty_state():
         "servers": {},
         "clients": {},
         "requests": {},
-        "responses": {}
     }
 
 
@@ -63,8 +61,8 @@ def read_state_unlocked():
         with open(DATA_FILE, "r", encoding="utf-8") as file:
             state = json.load(file)
         if not isinstance(state, dict):
-            raise ValueError("Корень файла данных должен быть объектом JSON")
-        for key in ("servers", "clients", "requests", "responses"):
+            raise ValueError("The root of the data file must be a JSON object.")
+        for key in ("servers", "clients", "requests"):
             if not isinstance(state.get(key), dict):
                 state[key] = {}
         return state
@@ -86,29 +84,30 @@ def update_client_heartbeat(client_id):
         if client:
             client["heartbeat"] = time.time()
             write_state_unlocked(state)
-
+            return True
+    return False
 
 def register_server(server_id):
     with file_lock():
         state = read_state_unlocked()
         state["servers"][server_id] = {
+            "name": server_name,
+            "pid": os.getpid(),
             "status": "running",
-            "heartbeat": time.time(),
-            "registered": time.time(),
-            "name": server_id
+            "heartbeat": time.time()
         }
         write_state_unlocked(state) 
-
+    return server_id
 
 def update_server_heartbeat(server_id):
     with file_lock():
         state = read_state_unlocked()
         server = state["servers"].get(server_id)
-
-        if server:
-            server["heartbeat"] = time.time()
-            server["status"] = "running"
-            write_state_unlocked(state)
+        if not server or server.get("status") != "running":
+            return False
+        server["heartbeat"] = time.time()
+        write_state_unlocked(state)
+    return True
 
 
 def get_available_servers():
@@ -122,65 +121,38 @@ def get_available_servers():
             and now - item.get("heartbeat", 0) <= HEARTBEAT_TTL]
 
 
-def register_client(client_id):
-
+def register_client(client_id, server_id):
+    now = time.time()
     with file_lock():
         state = read_state_unlocked()
+        if not server or server.get("status") != "running" or now - server.get("heartbeat", 0) > HEARTBEAT_TTL:
+            return False
         state["clients"][client_id] = {
-            "heartbeat": time.time(),
-            "registered": time.time(),
-        }
-        write_state_unlocked(state)
-        
-def send_ping(client_id, server_id):
-
-    request_id = uuid.uuid4().hex
-    with file_lock():
-        state = read_state_unlocked()
-        server = state["servers"].get(server_id)
-        if not server or server.get("status") != "running":
-            raise RuntimeError(f"Сервер {server_id} недоступен")
-
-        state["requests"][request_id] = {
-            "client_id": client_id,
             "server_id": server_id,
-            "type": "ping",
-            "status": "pending",    
-            "response": None,
-            "created": time.time(),
-            "answered": None,
+            "status": "connecting",
+            "heartbeat": now,
+            "error": None
         }
         write_state_unlocked(state)
-    return request_id
+    return True
 
-def wait_for_pong(request_id, timeout=5.0):
 
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        with file_lock():
-            state = read_state_unlocked()
-            req = state["requests"].get(request_id)
-            if req is None:           # запрос уже убрали (например, чужой cleanup)
-                return None
-            if req.get("status") == "answered":
-                return req.get("response")
-        time.sleep(PONG_POLL_INTERVAL)
-    return None
-
-def cleanup_request(request_id):
+def unregister_server(server_id):
     with file_lock():
         state = read_state_unlocked()
-        state["requests"].pop(request_id, None)
-        state["responses"].pop(request_id, None)
+        state["servers"].pop(server_id, None)
+        for client in state["clients"].values():
+            if client.get("server_id") == server_id:
+                client["status"] = "error"
+                client["error"] = "The server has disconnected."
+
+        for request in state["requests"].values():
+            if (
+                request.get("server_id") == server_id
+                and request.get("status") not in ("ok", "error")
+            ):
+                request["status"] = "error"
+                request["error"] = "The server has disconnected."
+                request["updated"] = time.time()
+
         write_state_unlocked(state)
-
-        
-
-def _gc_requests(state, now=None):
-    now = now or time.time()
-    stale = [
-        rid for rid, r in state["requests"].items()
-        if now - r.get("created", now) > REQUEST_TTL
-    ]
-    for rid in stale:
-        del state["requests"][rid]
