@@ -88,6 +88,29 @@ def update_client_heartbeat(client_id):
             write_state_unlocked(state)
 
 
+def register_server(server_id):
+    with file_lock():
+        state = read_state_unlocked()
+        state["servers"][server_id] = {
+            "status": "running",
+            "heartbeat": time.time(),
+            "registered": time.time(),
+            "name": server_id
+        }
+        write_state_unlocked(state) 
+
+
+def update_server_heartbeat(server_id):
+    with file_lock():
+        state = read_state_unlocked()
+        server = state["servers"].get(server_id)
+
+        if server:
+            server["heartbeat"] = time.time()
+            server["status"] = "running"
+            write_state_unlocked(state)
+
+
 def get_available_servers():
     now = time.time()
     with file_lock():
