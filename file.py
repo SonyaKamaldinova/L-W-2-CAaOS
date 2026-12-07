@@ -64,7 +64,7 @@ def read_state_unlocked():
             state = json.load(file)
         if not isinstance(state, dict):
             raise ValueError("Корень файла данных должен быть объектом JSON")
-        for key in ("servers", "clients", "requests"):
+        for key in ("servers", "clients", "requests", "responses"):
             if not isinstance(state.get(key), dict):
                 state[key] = {}
         return state
