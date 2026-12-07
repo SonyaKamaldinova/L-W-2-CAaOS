@@ -168,10 +168,10 @@ def wait_for_pong(request_id, timeout=5.0):
     return None
 
 def cleanup_request(request_id):
-
     with file_lock():
         state = read_state_unlocked()
         state["requests"].pop(request_id, None)
+        state["responses"].pop(request_id, None)
         write_state_unlocked(state)
 
         
