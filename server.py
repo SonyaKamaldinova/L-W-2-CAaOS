@@ -7,7 +7,6 @@ from file import (
 )
 
 POLL_INTERVAL = 0.1
-HEARTBEAT_INTERVAL = 2.0
 
 def process_connection_requests(server_id):
     with file_lock():
